@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<title>뿌사삭 — 왁뿌볼 온라인 공방</title>
+<meta name="description" content="누르면 바스러지고 굴리면 돌아가는 왁뿌볼을 온라인에서. 색깔을 모으고 촉감을 바꿔보세요.">
+<meta name="theme-color" content="#0C0B10">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥚</text></svg>">
+</head>
+<body>
+
+<div class="bg-lamp" aria-hidden="true"></div>
+<div class="bg-grid" aria-hidden="true"></div>
+<div class="grain" aria-hidden="true"></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<canvas id="stage" class="stage"></canvas>
+
+<!-- ── 좌측 라벨 레일 ───────────────────────────── -->
+<aside class="rail">
+  <div class="rail__mark" aria-hidden="true">뿌사삭</div>
+  <div class="counter">
+    <div class="micro" id="countLabel">부순 개수 / BROKEN</div>
+    <div class="counter__row">
+      <span class="counter__num" id="countNum">0</span>
+      <span class="counter__unit">개</span>
+    </div>
+    <div class="counter__bar"><i id="progBar"></i></div>
+    <div class="micro micro--dim" id="progText">껍질 100% 남음</div>
+  </div>
+  <div class="spec" id="spec">
+    <div class="spec__no" id="specNo">NO.001</div>
+    <div class="spec__name" id="specName">레인보우 왁뿌볼</div>
+    <div class="spec__swatch" id="specSwatch"></div>
+  </div>
+</aside>
+
+<!-- ── 상단 툴바 ────────────────────────────────── -->
+<header class="topbar">
+  <button class="pill pill--accent" data-open="picker"><span>🎁</span><em class="lg">왁뿌볼 고르기</em><em class="sm">고르기</em></button>
+  <button class="pill" data-open="dex"><span>🗂</span><em class="lg">도감</em><b id="dexCount">0/0</b></button>
+  <button class="pill" id="infBtn" data-act="infinite"><span>♾️</span><em class="lg">무한 모드</em><em class="sm">무한</em><b id="infState">OFF</b></button>
+  <button class="pill" data-open="fortune"><span>🍀</span><em class="lg">오늘의 왁뿌 운세</em><em class="sm">운세</em></button>
+</header>
+
+<!-- ── 하단 토이 트레이 ─────────────────────────── -->
+<nav class="tray" id="tray" aria-label="촉감 선택">
+  <button class="toy is-on" data-toy="wax"><b>🥚</b><span>왁뿌볼</span><i>바삭</i></button>
+  <button class="toy" data-toy="mallang"><b>🍑</b><span>말랑이</span><i>탱글</i></button>
+  <button class="toy" data-toy="slang"><b>🍮</b><span>슬랑이</span><i>쫀득</i></button>
+  <button class="toy" data-toy="squishy"><b>🧁</b><span>스퀴시</span><i>포근</i></button>
+</nav>
+
+<!-- ── 좌하단 ───────────────────────────────────── -->
+<div class="dock dock--bl">
+  <button class="mini" data-open="help">도움말</button>
+  <button class="mini" data-open="notice">공지</button>
+</div>
+
+<!-- ── 우하단 ───────────────────────────────────── -->
+<div class="dock dock--br">
+  <div class="vol">
+    <button class="mini mini--sq" id="muteBtn" title="음소거">🔊</button>
+    <input id="vol" type="range" min="0" max="100" value="72" aria-label="음량">
+  </div>
+  <button class="mini mini--sq" id="sfxBtn" title="소리 종류">1</button>
+  <button class="mini" id="resetBtn">Reset</button>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- ── 모달 ─────────────────────────────────────── -->
+<div class="scrim" id="scrim" hidden>
+  <!-- 왁뿌볼 고르기 -->
+  <section class="sheet" data-sheet="picker" hidden>
+    <header class="sheet__head">
+      <h2>왁뿌볼 고르기</h2><button class="x" data-close>✕</button>
+    </header>
+    <div class="tabs" id="pickTabs"></div>
+    <div class="grid" id="pickGrid"></div>
+    <footer class="sheet__foot"><span class="micro">껍질을 다 벗기면 다음 왁뿌볼이 나와요</span></footer>
+  </section>
+
+  <!-- 도감 -->
+  <section class="sheet" data-sheet="dex" hidden>
+    <header class="sheet__head">
+      <h2>왁뿌 도감</h2><button class="x" data-close>✕</button>
+    </header>
+    <p class="lede">미스터리 왁뿌볼을 부수면 숨겨진 색이 도감에 기록됩니다.</p>
+    <div class="grid grid--dex" id="dexGrid"></div>
+  </section>
+
+  <!-- 운세 -->
+  <section class="sheet sheet--sm" data-sheet="fortune" hidden>
+    <header class="sheet__head">
+      <h2>오늘의 왁뿌 운세</h2><button class="x" data-close>✕</button>
+    </header>
+    <div class="fortune" id="fortune"></div>
+  </section>
+
+  <!-- 도움말 -->
+  <section class="sheet sheet--sm" data-sheet="help" hidden>
+    <header class="sheet__head">
+      <h2>도움말</h2><button class="x" data-close>✕</button>
+    </header>
+    <div class="prose">
+      <h3>플레이 방법</h3>
+      <ul>
+        <li>화면을 <b>꾹 누르면</b> 왁뿌볼 껍질이 으깨져요</li>
+        <li><b>드래그하면</b> 빙글빙글 돌릴 수 있어요</li>
+        <li><b>미스터리 왁뿌볼</b>을 부수면 숨겨진 색이 도감에 모여요</li>
+        <li>아래 트레이에서 <b>말랑이 · 슬랑이 · 스퀴시</b>로 촉감을 바꿔보세요</li>
+      </ul>
+      <h3>키보드</h3>
+      <ul>
+        <li><kbd>Space</kbd> 랜덤 위치 부수기 · <kbd>R</kbd> 새 왁뿌볼 · <kbd>M</kbd> 음소거</li>
+        <li><kbd>1</kbd>~<kbd>4</kbd> 촉감 전환</li>
+      </ul>
+      <h3>소리가 안 나요</h3>
+      <ul>
+        <li>휴대폰의 무음 모드를 해제하고, 우하단 음량을 올려주세요</li>
+        <li>모든 소리는 브라우저에서 실시간 합성됩니다 (오디오 파일 없음)</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 공지 -->
+  <section class="sheet sheet--sm" data-sheet="notice" hidden>
+    <header class="sheet__head">
+      <h2>공지</h2><button class="x" data-close>✕</button>
+    </header>
+    <div class="prose">
+      <p class="lede">왁뿌볼을 온라인에서 체험할 수 있는 개인 제작 웹 토이입니다.</p>
+      <ul>
+        <li>기록(부순 개수 · 도감 · 설정)은 이 브라우저에만 저장돼요</li>
+        <li>3D 껍질은 매번 새로 생성되어 조각 모양이 전부 달라요</li>
+        <li>이어폰을 끼면 훨씬 좋습니다 🎧</li>
+      </ul>
+    </div>
+  </section>
+</div>
+
+<!-- ── 부팅 오버레이 (오디오 언락) ───────────────── -->
+<div class="boot" id="boot">
+  <div class="boot__in">
+    <div class="micro">WAX BREAKING BALL · ONLINE WORKSHOP</div>
+    <h1 class="boot__title">뿌<em>사</em>삭</h1>
+    <p class="boot__desc">누르면 바스러지고, 굴리면 돌아갑니다.<br>왁뿌볼을 온라인에서.</p>
+    <button class="boot__go" id="bootGo">뿌시러 가기</button>
+    <div class="micro micro--dim">헤드폰 권장 · 소리 ON</div>
+  </div>
+</div>
+
+<script src="js/util.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/balls.js"></script>
+<script src="js/waxball.js"></script>
+<script src="js/jelly.js"></script>
+<script src="js/stage.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
